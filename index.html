@@ -1,1 +1,323 @@
 
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Merry Christmas 🎄</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Great+Vibes&family=Montserrat:wght@300;400;600&display=swap');
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    overflow: hidden;
+    background:
+        radial-gradient(ellipse at 50% 100%, #164b35 0%, transparent 60%),
+        linear-gradient(180deg, #06131c 0%, #0b2928 55%, #123d2c 100%);
+    color: #fff;
+    font-family: 'Montserrat', sans-serif;
+}
+
+/* Hvězdné pozadí */
+
+.stars {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+        radial-gradient(2px 2px at 10% 20%, white 50%, transparent),
+        radial-gradient(2px 2px at 30% 70%, #ffe6a3 50%, transparent),
+        radial-gradient(1px 1px at 70% 30%, white 50%, transparent),
+        radial-gradient(2px 2px at 90% 60%, white 50%, transparent),
+        radial-gradient(1px 1px at 50% 10%, white 50%, transparent);
+    background-size: 300px 300px;
+    opacity: 0.6;
+}
+
+/* Sněžení */
+
+.snow {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+}
+
+.snowflake {
+    position: absolute;
+    top: -20px;
+    color: white;
+    opacity: 0.8;
+    animation: snowfall linear infinite;
+}
+
+@keyframes snowfall {
+    to {
+        transform: translateY(110vh) rotate(360deg);
+    }
+}
+
+/* Hlavní obsah */
+
+.container {
+    position: relative;
+    z-index: 2;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 30px 20px;
+}
+
+.subtitle {
+    font-size: 11px;
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    color: #d7bd80;
+    margin-bottom: 15px;
+}
+
+h1 {
+    font-family: 'Great Vibes', cursive;
+    font-size: clamp(60px, 10vw, 115px);
+    font-weight: normal;
+    line-height: 1;
+    color: #fff4d2;
+    text-shadow: 0 0 30px #d6a94c55;
+}
+
+.description {
+    margin-top: 20px;
+    font-size: 13px;
+    letter-spacing: 2px;
+    color: #d4e4dc;
+}
+
+/* Vánoční strom */
+
+.tree {
+    position: relative;
+    width: 260px;
+    height: 330px;
+    margin: 10px 0 15px;
+    filter: drop-shadow(0 0 35px #d5a74a22);
+}
+
+.tree-top {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 38px;
+    color: #f7d875;
+    text-shadow: 0 0 20px #f7d875;
+    animation: starGlow 2s ease-in-out infinite alternate;
+}
+
+@keyframes starGlow {
+    from { text-shadow: 0 0 10px #f7d875; }
+    to { text-shadow: 0 0 35px #fff3a0; }
+}
+
+.branch {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: solid transparent;
+    border-right: solid transparent;
+    border-bottom: solid #17633f;
+    filter: drop-shadow(0 5px 5px #0005);
+}
+
+.branch:nth-child(2) {
+    top: 35px;
+    border-left-width: 55px;
+    border-right-width: 55px;
+    border-bottom-width: 100px;
+}
+
+.branch:nth-child(3) {
+    top: 85px;
+    border-left-width: 85px;
+    border-right-width: 85px;
+    border-bottom-width: 120px;
+    border-bottom-color: #145536;
+}
+
+.branch:nth-child(4) {
+    top: 145px;
+    border-left-width: 120px;
+    border-right-width: 120px;
+    border-bottom-width: 135px;
+    border-bottom-color: #10472e;
+}
+
+.trunk {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 35px;
+    height: 50px;
+    background: linear-gradient(90deg, #57351e, #93603a, #57351e);
+    border-radius: 3px;
+}
+
+/* Ozdoby */
+
+.ornament {
+    position: absolute;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    box-shadow: 0 0 12px currentColor;
+    animation: twinkle 2s ease-in-out infinite alternate;
+}
+
+.gold { background: #f5d477; color: #f5d477; }
+.red { background: #c83c45; color: #c83c45; }
+.white { background: #fff5d6; color: #fff5d6; }
+
+@keyframes twinkle {
+    from { opacity: 0.65; }
+    to { opacity: 1; }
+}
+
+/* Tlačítko */
+
+.button {
+    margin-top: 30px;
+    padding: 14px 35px;
+    border: 1px solid #c8a75e;
+    border-radius: 50px;
+    background: transparent;
+    color: #f3d994;
+    font-family: inherit;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.button:hover {
+    background: #c8a75e;
+    color: #10251c;
+    box-shadow: 0 0 30px #c8a75e55;
+    transform: translateY(-3px);
+}
+
+.footer {
+    position: absolute;
+    bottom: 25px;
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: #9ab5a5;
+}
+
+/* Mobilní zařízení */
+
+@media (max-height: 700px) {
+    .tree {
+        transform: scale(0.75);
+        margin: -20px 0;
+    }
+
+    h1 {
+        font-size: 65px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="stars"></div>
+<div class="snow" id="snow"></div>
+
+<main class="container">
+
+    <p class="subtitle">The most wonderful time of the year</p>
+
+    <h1>Merry Christmas</h1>
+
+    <p class="description">
+        A little magic, a little love, a lot of Christmas.
+    </p>
+
+    <div class="tree">
+
+        <div class="tree-top">✦</div>
+
+        <div class="branch"></div>
+        <div class="branch"></div>
+        <div class="branch"></div>
+
+        <div class="trunk"></div>
+
+        <div class="ornament gold" style="top:90px;left:120px"></div>
+        <div class="ornament red" style="top:130px;left:85px"></div>
+        <div class="ornament white" style="top:155px;left:155px"></div>
+        <div class="ornament gold" style="top:190px;left:65px"></div>
+        <div class="ornament red" style="top:205px;left:185px"></div>
+        <div class="ornament white" style="top:235px;left:115px"></div>
+        <div class="ornament gold" style="top:265px;left:165px"></div>
+        <div class="ornament red" style="top:270px;left:90px"></div>
+
+    </div>
+
+    <p class="description">
+        May your days be merry and bright.
+    </p>
+
+    <button class="button" onclick="showMessage()">
+        Open Christmas Magic
+    </button>
+
+    <p class="footer">
+        ✧ MADE WITH CHRISTMAS LOVE ✧
+    </p>
+
+</main>
+
+<script>
+// Generování sněhových vloček
+
+const snow = document.getElementById("snow");
+
+for (let i = 0; i < 100; i++) {
+    const flake = document.createElement("div");
+
+    flake.className = "snowflake";
+    flake.textContent = "❄";
+
+    flake.style.left = Math.random() * 100 + "%";
+    flake.style.fontSize = (Math.random() * 10 + 5) + "px";
+    flake.style.opacity = Math.random();
+    flake.style.animationDuration = (Math.random() * 10 + 5) + "s";
+    flake.style.animationDelay = (Math.random() * 10) + "s";
+
+    snow.appendChild(flake);
+}
+
+// Vánoční překvapení
+
+function showMessage() {
+    alert("🎄 Merry Christmas! May all your wishes come true. ✨");
+}
+</script>
+
+</body>
+</html>
+
