@@ -79,7 +79,7 @@ function countUp(el,to){var t0=performance.now();(function f(n){var k=Math.min(1
 function off(txt,m){var btn=$("play");btn.setAttribute("aria-disabled","true");btn.removeAttribute("href");btn.removeAttribute("data-target");btn.tabIndex=-1;btn.textContent=txt;$("msg").textContent=m;}
 function setStatus(){
   var e=$("sync");if(!e)return;
-  e.textContent=(DB.ready&&DB.online)?"☁ synchronizováno online mezi všemi zařízeními":"⚠ nelze se spojit s online databází"+(DB.error?" · "+DB.error:"")+" – zkouším znovu…";
+  e.textContent=(DB.ready&&DB.online)?"☁ Muzes na tablitku i mobilku - odkudkoli":"⚠ nelze se spojit s online databází"+(DB.error?" · "+DB.error:"")+" – zkouším znovu…";
 }
 function render(){
   var t=totals(),hist=t.hist,days=Object.keys(hist);
