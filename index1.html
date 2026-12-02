@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Elisek hvezdisek</title>
+<title>Dnešní hvězdička</title>
 <style>
 :root{--bg1:#0b1d3a;--bg2:#143a2e;--gold:#ffd54a;--red:#c8202f;--text:#fff;--panel:rgba(10,20,40,.82);
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -41,11 +41,18 @@ button{margin-top:14px;padding:12px 26px;font-size:18px;font-weight:700;border:0
 
 <div class="overlay show" id="start"><div class="card">
 <div id="bigstar">⭐</div>
-<h1>Elisek hvezdisek</h1>
-<p>Naklápěj telefon a chytej všechno do mističky. Každá má 1–5 bodů.</p>
-<p>Za <b>30 bodů</b> Na konci dropne dnešní hvězdička. Když ji missneš, sbíráš dalších 30.</p>
+<h1>Adventní hvězdička</h1>
+<p>Naklápěj telefon a chytej vánoční dobroty do mističky. Každá má 1–5 bodů.</p>
+<p>Za <b>30 bodů</b> spadne zářivá hvězdička – chyť ji! Když ji minneš, sbíráš dalších 30.</p>
 <button id="go">Hrát</button>
 <p class="small" id="hint"></p>
+</div></div>
+
+<div class="overlay" id="locked"><div class="card">
+<div style="font-size:56px">🎁</div>
+<h1>Tohle okénko je zavřené</h1>
+<p id="lp"></p>
+<a href="index.html" style="display:inline-block;margin-top:10px;padding:12px 26px;border-radius:30px;background:linear-gradient(180deg,#ffe27a,#f0a81c);color:#4a2a00;text-decoration:none;font-weight:700">← Domů</a>
 </div></div>
 
 <div class="overlay" id="end"><div class="card">
@@ -53,16 +60,20 @@ button{margin-top:14px;padding:12px 26px;font-size:18px;font-weight:700;border:0
 <h1 id="endtitle">Dnešní hvězdičku máš :)</h1>
 <p id="endsub">Tvoje body</p>
 <div class="row"><div class="cell"><span class="coin"></span><span id="coinN">0</span></div><div class="cell"><span id="starI">⭐</span><span id="starN">0</span></div></div>
+<p class="small" id="savest"></p>
 <p class="small">Další hvězdička zítra 🎄</p>
-<p class="small"><a id="reset">:)</a></p>
+<a href="index.html" style="display:inline-block;margin-top:6px;padding:10px 22px;border-radius:30px;background:rgba(255,255,255,.14);color:#fff;text-decoration:none;font-weight:700">← Domů</a>
+<p class="small"><a id="reset">reset (test)</a></p>
 </div></div>
 
+<script src="advent-db.js"></script>
 <script>
-(function(){
-var KEY="advent_star_v1";
-function today(){var d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
-function load(){try{var v=JSON.parse(localStorage.getItem(KEY));return v&&v.date===today()?v:null;}catch(e){return null;}}
-function save(o){try{localStorage.setItem(KEY,JSON.stringify(o));}catch(e){}}
+AdventDB.init().then(function(){
+var DAY=1; // číslo dne adventního kalendáře (index1.html = 1. 12., index2.html = 2. 12. …)
+
+function today(){return AdventDB.today();}
+
+
 var $=function(i){return document.getElementById(i);};
 var cv=$("c"),ctx=cv.getContext("2d"),W=0,H=0,dpr=1;
 function resize(){dpr=Math.min(window.devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);}
@@ -94,9 +105,18 @@ function showBoard(res,animate){
     setTimeout(function(){flyIcons("⭐",1,$("bigstar2"),$("starN"),0,function(){$("starN").textContent=1;});},nIcons*60+900);
   },500);
 }
-$("reset").onclick=function(){try{localStorage.removeItem(KEY);}catch(e){}location.reload();};
+$("reset").onclick=function(){AdventDB.update({played:null}).then(function(){location.reload();});};
 
-var saved=load();
+var tp=today().split("-");
+if(+tp[1]!==12||+tp[2]!==DAY){
+  $("start").classList.remove("show");$("locked").classList.add("show");
+  $("lp").textContent="Tohle okénko patří k "+DAY+". 12. a otevře se jen v ten den.";return;
+}
+AdventDB.onChange(function(){
+  if(running||window.__fin)return;var p=AdventDB.playedToday();
+  if(p&&!$("end").classList.contains("show")&&!$("locked").classList.contains("show"))showBoard(p,false);
+});
+var saved=AdventDB.playedToday();
 if(saved){showBoard(saved,false);return;}
 
 /* ---------- game ---------- */
@@ -228,10 +248,32 @@ function loop(t){
 }
 function finish(){
   running=false;draw();
-  var res={date:today(),score:score,coins:score,star:1};save(res);
+  window.__fin=true;
+  function setSave(t,col){var e=$("savest");if(e){e.textContent=t;e.style.color=col||"";}}
+  var res={id:Math.random().toString(36).slice(2)+Date.now().toString(36),date:today(),score:score,coins:score,star:1};
+  var ps=AdventDB.playedToday();
+  if(ps){setTimeout(function(){showBoard(ps,false);setSave("ℹ Dnes už bylo dohráno na jiném zařízení.");},400);return;}
+  var u={played:res};
+  u["hist/"+res.date+"/score"]={".sv":{"increment":res.score}};
+  u["hist/"+res.date+"/coins"]={".sv":{"increment":res.coins}};
+  u["hist/"+res.date+"/star"]=1;
+  setTimeout(function(){setSave("⏳ Ukládám online…");},750);
+  (function sv(){
+    AdventDB.refresh().then(function(){
+      var p=AdventDB.playedToday();
+      if(p&&p.id===res.id){setSave("✓ Uloženo online","#8affb0");return;}
+      if(p){setSave("ℹ Dnes už bylo dohráno na jiném zařízení.");return;}
+      return AdventDB.update(u).then(function(){setSave("✓ Uloženo online","#8affb0");});
+    }).catch(function(){setSave("⚠ Uložení se nezdařilo, zkouším znovu…","#ff8a8a");setTimeout(sv,3000);});
+  })();
   setTimeout(function(){showBoard(res,true);},700);
 }
-})();
+}).catch(function(){
+  var d=document.getElementById("start");if(d)d.classList.remove("show");
+  document.getElementById("locked").classList.add("show");
+  document.querySelector("#locked h1").textContent="Nelze se připojit";
+  document.getElementById("lp").textContent="Nepodařilo se spojit s online databází"+(AdventDB.error?" ("+AdventDB.error+")":"")+". Zkontroluj připojení a obnov stránku.";
+});
 </script>
 </body>
 </html>

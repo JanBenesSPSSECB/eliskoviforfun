@@ -58,41 +58,42 @@ h1{margin:6px 0 2px;font-size:30px;color:var(--gold);text-shadow:0 2px 10px rgba
   <div class="msg" id="msg"></div>
 
   <div class="hist"><h2>Moje dny</h2><ul id="list"></ul></div>
+  <div id="sync" style="font-size:12px;opacity:.6;margin-top:14px"></div>
 </main>
 
 <div id="dbg"><div class="bar"><span>🛠 debug konzole</span><a id="dx">zavřít (Esc)</a></div><div id="out"></div><div class="line"><span>&gt;</span><input id="cin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="napiš help"></div></div>
+<script src="advent-db.js"></script>
 <script>
 (function(){
-var LOG_ENDPOINT="log.php"; // serverový skript pro logy (nahraj log.php vedle index.html)
-var K_TODAY="advent_star_v1",K_HIST="advent_history_v1",K_ADJ="advent_adjust_v1",K_VIS="advent_visits_v1";
-function today(){var d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
-function read(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}}
-function write(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
-function del(k){try{localStorage.removeItem(k);}catch(e){}}
+var DB=window.AdventDB,first=true;
 function $(i){return document.getElementById(i);}
-
-/* jednorázová migrace staršího výsledku */
-(function(){var t=read(K_TODAY);if(t&&t.date&&read(K_HIST)===null){var h={};h[t.date]={score:t.score,coins:t.coins,star:t.star};write(K_HIST,h);}})();
+function today(){return DB.today();}
+function dayInfo(){var p=today().split("-");return {y:+p[0],m:+p[1],d:+p[2]};}
 
 function totals(){
-  var hist=read(K_HIST)||{},adj=read(K_ADJ)||{coins:0,stars:0},c=0,s=0;
-  Object.keys(hist).forEach(function(d){c+=hist[d].coins||0;s+=hist[d].star||0;});
-  return {hist:hist,baseCoins:c,baseStars:s,coins:c+(adj.coins||0),stars:s+(adj.stars||0)};
+  var s=DB.state,c=0,st=0;
+  Object.keys(s.hist).forEach(function(d){c+=s.hist[d].coins||0;st+=s.hist[d].star||0;});
+  return {hist:s.hist,baseCoins:c,baseStars:st,coins:c+s.adj.coins,stars:st+s.adj.stars};
 }
 function countUp(el,to){var t0=performance.now();(function f(n){var k=Math.min(1,(n-t0)/1000);el.textContent=Math.round(to*k);if(k<1)requestAnimationFrame(f);})(t0);}
-var first=true;
+function off(txt,m){var btn=$("play");btn.setAttribute("aria-disabled","true");btn.removeAttribute("href");btn.removeAttribute("data-target");btn.tabIndex=-1;btn.textContent=txt;$("msg").textContent=m;}
+function setStatus(){
+  var e=$("sync");if(!e)return;
+  e.textContent=(DB.ready&&DB.online)?"☁ synchronizováno online mezi všemi zařízeními":"⚠ nelze se spojit s online databází"+(DB.error?" · "+DB.error:"")+" – zkouším znovu…";
+}
 function render(){
   var t=totals(),hist=t.hist,days=Object.keys(hist);
   if(first){countUp($("coins"),t.coins);countUp($("stars"),t.stars);first=false;}
   else{$("coins").textContent=t.coins;$("stars").textContent=t.stars;}
-  var r=read(K_TODAY),played=!!(r&&r.date===today());
-  var btn=$("play"),msg=$("msg");
-  if(played){
-    btn.setAttribute("aria-disabled","true");btn.removeAttribute("href");btn.tabIndex=-1;
-    btn.textContent="Dnešní hvězdičku už máš ✓";msg.textContent="Zítra se tady objeví další hra 🎅";
+  var played=!!DB.playedToday(),di=dayInfo(),btn=$("play"),msg=$("msg"),inRange=(di.m===12&&di.d>=1&&di.d<=24);
+  if(!inRange){
+    off(di.m===12?"Kalendář už skončil 🎄":"Kalendář ještě nezačal 🎄",di.m===12?"Příští rok se uvidíme znovu ✨":"Okénka se otevírají 1.–24. prosince");
+  }else if(played){
+    off("Dnešní hvězdičku už máš ✓",di.d>=24?"To bylo poslední okénko, hezké Vánoce! 🎄":"Zítra se otevře okénko č. "+(di.d+1)+" 🎅");
   }else{
-    btn.removeAttribute("aria-disabled");btn.setAttribute("href","index1.html");btn.removeAttribute("tabindex");
-    btn.textContent="Hrát dnešní hru 🎁";msg.textContent="Dnešní hvězdička na tebe čeká!";
+    var tg="index"+di.d+".html";
+    btn.removeAttribute("aria-disabled");btn.setAttribute("href",tg);btn.setAttribute("data-target",tg);btn.removeAttribute("tabindex");
+    btn.textContent="Hrát okénko "+di.d+". 12. 🎁";msg.textContent="Dnešní hvězdička na tebe čeká!";
   }
   var ul=$("list");ul.innerHTML="";
   if(!days.length){ul.innerHTML='<li class="empty">Zatím žádná hvězdička. Pusť se do hry!</li>';return;}
@@ -103,15 +104,18 @@ function render(){
     ul.appendChild(li);
   });
 }
-render();
-
-/* ---------- logování návštěv ---------- */
-function logVisit(){
-  if(LOG_ENDPOINT){try{fetch(LOG_ENDPOINT,{method:"POST"}).catch(function(){});}catch(e){}return;}
-  var done=function(ip){var v=read(K_VIS)||[];v.push({ip:ip||"neznámá",ts:Date.now()});if(v.length>500)v=v.slice(-500);write(K_VIS,v);};
-  try{fetch("https://api.ipify.org?format=json").then(function(r){return r.json();}).then(function(j){done(j.ip);}).catch(function(){done(null);});}catch(e){done(null);}
+$("play").addEventListener("click",function(e){
+  var tg=this.getAttribute("data-target");if(!tg||this.getAttribute("aria-disabled")==="true")return;
+  e.preventDefault();
+  fetch(tg,{method:"HEAD",cache:"no-store"}).then(function(r){location.href=r.ok?tg:"zatimtoneni.html";}).catch(function(){location.href=tg;});
+});
+DB.onChange(function(){if(DB.ready){render();setStatus();}});
+function boot(){
+  off("Načítám…","Připojuji se k online databázi");
+  DB.init().then(function(){render();setStatus();})
+    .catch(function(){setStatus();off("Nelze se připojit ⚠","Zkusím to znovu za chvíli…");setTimeout(boot,5000);});
 }
-logVisit();
+boot();
 
 /* ---------- debug konzole ---------- */
 var out=$("out"),cin=$("cin"),dbg=$("dbg"),hist_=[],hi=0;
@@ -123,49 +127,42 @@ var HELP=[
 "  /reset todaypoints    smaže pouze dnešní body a dnešní hvězdičku (hra zůstane dohraná)",
 "  /set coins <číslo>    nastaví počet coinů",
 "  /set stars <číslo>    nastaví počet hvězdiček",
-"  /auth <heslo>         přihlášení k logům (heslo z log.php)",
-"  /view logins          zobrazí IP adresy a počet zobrazení stránky",
+"  /body <den> <body> [0|1]  zapíše body za den 1–24 do tabulky Moje dny (volitelně 1/0 = hvězdička ano/ne)",
+"  /view logins          (zatím vypnuto – GitHub Pages nemá server)",
 "  clear                 vyčistí konzoli",
 "  exit                  zavře konzoli (nebo Esc)"
 ].join("\n");
 function num(v){var n=Number(v);return(v!==undefined&&v!==""&&isFinite(n)&&n>=0&&Math.floor(n)===n)?n:null;}
+function wr(paths,okmsg){
+  if(!DB.ready){pr("⚠ Online databáze není dostupná, nic se nezměnilo.","err");return;}
+  DB.update(paths).then(function(){render();pr(okmsg,"ok");}).catch(function(){pr("⚠ Zápis do online databáze se nezdařil.","err");});
+}
 function run(line){
   var a=line.trim().replace(/\s+/g," ").split(" "),c=a.join(" ").toLowerCase();
   if(!c)return;
   if(c==="help"||c==="/help"||c==="?"){pr(HELP,"inf");return;}
   if(c==="clear"){out.innerHTML="";return;}
   if(c==="exit"){toggle(false);return;}
-  if(c==="/reset today"){del(K_TODAY);render();pr("✓ Dnešní hra odemknuta, body za dnešek zůstaly. Můžeš hrát znovu.","ok");return;}
-  if(c==="/reset todaypoints"){var h=read(K_HIST)||{};if(h[today()]){delete h[today()];write(K_HIST,h);render();pr("✓ Dnešní body a hvězdička smazány.","ok");}else pr("Dnes nejsou žádné body k vynulování.","inf");return;}
+  if(c==="/reset today"){wr({played:null},"✓ Dnešní hra odemknuta, body za dnešek zůstaly. Můžeš hrát znovu.");return;}
+  if(c==="/reset todaypoints"){
+    var k=today();if(!DB.state.hist[k]){pr("Dnes nejsou žádné body k vynulování.","inf");return;}
+    var u={};u["hist/"+k]=null;wr(u,"✓ Dnešní body a hvězdička smazány.");return;
+  }
   var m=c.match(/^\/set (coins|stars) (\S+)$/);
   if(m){
     var n=num(m[2]);if(n===null){pr("Chyba: zadej celé nezáporné číslo.","err");return;}
-    var t=totals(),adj=read(K_ADJ)||{coins:0,stars:0};
-    adj[m[1]]=n-(m[1]==="coins"?t.baseCoins:t.baseStars);write(K_ADJ,adj);render();
-    pr("✓ "+(m[1]==="coins"?"Coiny":"Hvězdičky")+" nastaveny na "+n+".","ok");return;
+    var t=totals(),u2={};u2["adj/"+m[1]]=n-(m[1]==="coins"?t.baseCoins:t.baseStars);
+    wr(u2,"✓ "+(m[1]==="coins"?"Coiny":"Hvězdičky")+" nastaveny na "+n+".");return;
   }
-  if(a[0].toLowerCase()==="/auth"){var pw=a.slice(1).join(" ");if(!pw){pr("Použití: /auth <heslo>","err");return;}try{sessionStorage.setItem("advent_key",pw);}catch(e){}pr("✓ Heslo uloženo pro tuto relaci.","ok");return;}
-  if(c==="/view logins"){viewLogins();return;}
+  var bm=c.match(/^\/body (\d+) (\d+)(?: ([01]))?$/);
+  if(bm){
+    var dd=+bm[1],pts=+bm[2];if(dd<1||dd>24){pr("Chyba: den musí být 1–24.","err");return;}
+    var kk=dayInfo().y+"-12-"+dd,old_=DB.state.hist[kk],star=bm[3]!==undefined?+bm[3]:(old_?old_.star:1),u3={};
+    u3["hist/"+kk]={score:pts,coins:pts,star:star};
+    wr(u3,"✓ Den "+dd+". 12.: "+pts+" b"+(star?", ⭐":", bez hvězdičky")+" zapsáno do „Moje dny“.");return;
+  }
+  if(c==="/view logins"){pr("Logy jsou zatím vypnuté (statický hosting nemá server pro záznam IP).","inf");return;}
   pr("Neznámý příkaz. Napiš help.","err");
-}
-function aggregate(list){
-  var m={};list.forEach(function(v){var o=m[v.ip]||(m[v.ip]={ip:v.ip,count:0,last:0});o.count+=v.count||1;o.last=Math.max(o.last,v.last||v.ts||0);});
-  return Object.keys(m).map(function(k){return m[k];}).sort(function(a,b){return b.count-a.count;});
-}
-function show(rows,src){
-  if(!rows.length){pr("Žádné záznamy.","inf");return;}
-  pr(src,"inf");var tot=0;
-  rows.forEach(function(r){tot+=r.count;pr(("  "+r.ip+"                    ").slice(0,24)+r.count+"×   naposledy "+new Date(r.last).toLocaleString("cs-CZ"));});
-  pr("Celkem: "+tot+" zobrazení, "+rows.length+" IP.","ok");
-}
-function viewLogins(){
-  if(!LOG_ENDPOINT){show(aggregate(read(K_VIS)||[]),"Zdroj: pouze tento prohlížeč");return;}
-  var key="";try{key=sessionStorage.getItem("advent_key")||"";}catch(e){}
-  if(!key){pr("Nejdřív se přihlas: /auth <heslo z log.php>","err");return;}
-  pr("Načítám logy ze serveru…","inf");
-  fetch(LOG_ENDPOINT+"?key="+encodeURIComponent(key)).then(function(r){if(r.status===403)throw new Error("heslo");if(!r.ok)throw new Error("HTTP "+r.status);return r.json();})
-  .then(function(j){show(aggregate(j),"Zdroj: server (všichni návštěvníci)");})
-  .catch(function(e){pr(e.message==="heslo"?"Špatné heslo. Zkus /auth <heslo>.":"Server logy nevrátil ("+e.message+"). Je log.php nahraný?","err");});
 }
 function toggle(on){
   var show_=on===undefined?!dbg.classList.contains("show"):on;
@@ -174,7 +171,7 @@ function toggle(on){
   else cin.blur();
 }
 cin.addEventListener("keydown",function(e){
-  if(e.key==="Enter"){var v=cin.value;if(v.trim()){var au=/^\s*\/auth/i.test(v);pr("> "+(au?"/auth ****":v),"cmd");if(!au){hist_.push(v);hi=hist_.length;}run(v);}cin.value="";}
+  if(e.key==="Enter"){var v=cin.value;if(v.trim()){pr("> "+v,"cmd");hist_.push(v);hi=hist_.length;run(v);}cin.value="";}
   else if(e.key==="ArrowUp"){if(hi>0){hi--;cin.value=hist_[hi]||"";}e.preventDefault();}
   else if(e.key==="ArrowDown"){if(hi<hist_.length){hi++;cin.value=hist_[hi]||"";}e.preventDefault();}
   else if(e.key==="Escape"){toggle(false);}
